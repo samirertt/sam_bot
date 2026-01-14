@@ -1,14 +1,18 @@
-#include "rclcpp/rclcpp.hpp"
-#include "behaviortree_cpp_v3/bt_factory.h"
-#include "navigation_behaviors.h"
-#include "ament_index_cpp/get_package_share_directory.hpp"
+#pragma once
 
-#include <tf2/LinearMath/Quaternion.h>
+#include <rclcpp/rclcpp.hpp>
+
+#include <behaviortree_cpp/bt_factory.h>
+#include <ament_index_cpp/get_package_share_directory.hpp>
+
+#include <memory>
+#include <string>
 
 class AutonomyNode : public rclcpp::Node
 {
 public:
-  explicit AutonomyNode(const std::string &node_name);
+  explicit AutonomyNode(const std::string & node_name);
+
   void setup();
   void create_behavior_tree();
   void update_behavior_tree();

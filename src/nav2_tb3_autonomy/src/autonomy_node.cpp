@@ -1,76 +1,77 @@
 #include "autonomy_node.h"
+#include "navigation_behaviors.h"
+
+#include <behaviortree_cpp/bt_factory.h>
+#include <chrono>
+
 
 using namespace std::chrono_literals;
 
 const std::string bt_xml_dir =
-    ament_index_cpp::get_package_share_directory("nav2_tb3_autonomy") + "/bt_xml";
+  ament_index_cpp::get_package_share_directory("nav2_tb3_autonomy") + "/bt_xml";
 
-AutonomyNode::AutonomyNode(const std::string &nodeName) : Node(nodeName)
+AutonomyNode::AutonomyNode(const std::string & node_name)
+: Node(node_name)
 {
-  this->declare_parameter("location_file","none");
-
-  RCLCPP_INFO(get_logger(), "Init done");
+  declare_parameter("location_file", "none");
 }
 
 void AutonomyNode::setup()
 {
-  RCLCPP_INFO(get_logger(), "Setting up");
   create_behavior_tree();
-  RCLCPP_INFO(get_logger(), "BT created");
 
-  const auto timer_period = 500ms;
-  timer_ = this->create_wall_timer(
-      timer_period,
-      std::bind(&AutonomyNode::update_behavior_tree, this));
-
-  rclcpp::spin(shared_from_this());
-  rclcpp::shutdown();
+  timer_ = create_wall_timer(
+    500ms,
+    std::bind(&AutonomyNode::update_behavior_tree, this));
 }
 
 void AutonomyNode::create_behavior_tree()
 {
   BT::BehaviorTreeFactory factory;
 
-  // register bt node
-
-  BT::NodeBuilder builder =
-      [=](const std::string &name, const BT::NodeConfiguration &config)
-  {
-    return std::make_unique<GoToPose>(name, config, shared_from_this());
-  };
-
-  factory.registerBuilder<GoToPose>("GoToPose", builder);
-
-  RCLCPP_INFO(get_logger(), bt_xml_dir.c_str());
+  factory.registerBuilder<GoToPose>(
+    "GoToPose",
+    [this](const std::string & name,
+           const BT::NodeConfiguration & config)
+    {
+      return std::make_unique<GoToPose>(
+        name, config, shared_from_this());
+    });
 
   tree_ = factory.createTreeFromFile(bt_xml_dir + "/tree.xml");
-  RCLCPP_INFO(get_logger(), "3");
 }
 
 void AutonomyNode::update_behavior_tree()
 {
-  BT::NodeStatus tree_status = tree_.tickRoot();
+  auto status = tree_.tickOnce();
 
-  if (tree_status == BT::NodeStatus::RUNNING)
+  switch (status)
   {
-    return;
-  }
-  else if (tree_status == BT::NodeStatus::SUCCESS)
-  {
-    RCLCPP_INFO(this->get_logger(), "Finished Navigation");
-  }
-  else if (tree_status == BT::NodeStatus::FAILURE)
-  {
-    RCLCPP_INFO(this->get_logger(), "Navigation Failed");
-    timer_->cancel();
+    case BT::NodeStatus::RUNNING:
+      return;
+
+    case BT::NodeStatus::SUCCESS:
+      timer_->cancel();
+      RCLCPP_INFO(get_logger(), "BT finished successfully");
+      return;
+
+    case BT::NodeStatus::FAILURE:
+      timer_->cancel();
+      RCLCPP_ERROR(get_logger(), "BT failed");
+      return;
+
+    case BT::NodeStatus::IDLE:
+    case BT::NodeStatus::SKIPPED:
+      return;
   }
 }
 
-int main(int argc, char **argv)
+int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
   auto node = std::make_shared<AutonomyNode>("autonomy_node");
   node->setup();
-
+  rclcpp::spin(node);
+  rclcpp::shutdown();
   return 0;
 }

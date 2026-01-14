@@ -11,10 +11,11 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(nav2_msgs REQUIRED)
-find_package(behaviortree_cpp_v3 REQUIRED)
+find_package(behaviortree_cpp REQUIRED)
 find_package(yaml-cpp REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
+find_package(ament_index_cpp REQUIRED)
 
 # Install directories
 install(DIRECTORY
@@ -29,12 +30,13 @@ src/navigation_behaviors.cpp
 
 set(TARGET_DEPENDS
     rclcpp
-    behaviortree_cpp_v3
+    behaviortree_cpp
     yaml-cpp
     rclcpp_action
     nav2_msgs
     tf2
     tf2_geometry_msgs
+    ament_index_cpp
 )
 
 include_directories(include)

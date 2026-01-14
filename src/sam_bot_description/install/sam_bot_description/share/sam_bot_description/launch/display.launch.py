@@ -1,1 +1,0 @@
-/home/sam/colcon_ws/src/sam_bot_description/launch/display.launch.py

@@ -1,97 +1,116 @@
 import os
+
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument, ExecuteProcess
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch_ros.substitutions import FindPackageShare
-from launch_ros.actions import Node
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, ExecuteProcess
 from launch.substitutions import LaunchConfiguration
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    pkg_share = FindPackageShare(package='sam_bot_description').find('sam_bot_description')
-    package_name = 'sam_bot_description'
 
-    default_world_path = os.path.join(pkg_share, 'world', 'my_world.world')
+    pkg_share = get_package_share_directory('sam_bot_description')
+
+    # ⚠️ Use SDF for Gazebo Harmonic
+    default_world_path = os.path.join(pkg_share, 'world', 'my_world.sdf')
     default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
     twist_mux_params = os.path.join(pkg_share, 'config', 'twist_mux.yaml')
-    # The controller_params are now loaded by the Gazebo plugin, not this launch file directly for the controller manager.
-    # However, you might still need the path for the plugin in your URDF.
 
-    # ✅ Robot State Publisher
+    # -------------------------------------------------
+    # Robot State Publisher
+    # -------------------------------------------------
     rsp = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource([os.path.join(
-            get_package_share_directory(package_name), 'launch', 'rsp.launch.py'
-        )]),
+        PythonLaunchDescriptionSource(
+            os.path.join(pkg_share, 'launch', 'rsp.launch.py')
+        ),
         launch_arguments={'use_sim_time': 'true'}.items()
     )
 
-    # ✅ Start Gazebo
-    gazebo_process = ExecuteProcess(
+    # -------------------------------------------------
+    # Gazebo Harmonic (gz sim)
+    # -------------------------------------------------
+    gazebo = ExecuteProcess(
         cmd=[
-            'gazebo',
-            '--verbose',
-            '-s', 'libgazebo_ros_init.so',
-            '-s', 'libgazebo_ros_factory.so',
+            'gz', 'sim',
+            '-r',
             LaunchConfiguration('world')
         ],
         output='screen'
     )
 
-    # ✅ RViz
-    rviz_node = Node(
-        package='rviz2',
-        executable='rviz2',
-        name='rviz2',
-        output='screen',
-        parameters=[{'use_sim_time': True}],
-        arguments=['-d', LaunchConfiguration('rvizconfig')],
-    )
-
-    # ✅ Twist Mux
-    twist_mux = Node(
-        package="twist_mux",
-        executable="twist_mux",
-        parameters=[twist_mux_params, {'use_sim_time': True}],
-        remappings=[('/cmd_vel_out', '/diff_cont/cmd_vel_unstamped')]
-    )
-
-    # ❌ REMOVED: The standalone controller manager node is not needed with gazebo_ros2_control
-    # control_node = Node(...)
-
-    # ✅ Spawn the robot entity
-    spawn_entity = Node(
-        package='gazebo_ros',
-        executable='spawn_entity.py',
-        arguments=['-topic', 'robot_description', '-entity', 'my_bot'],
+    # -------------------------------------------------
+    # Spawn robot from robot_description
+    # -------------------------------------------------
+    spawn_robot = Node(
+        package='ros_gz_sim',
+        executable='create',
+        arguments=[
+            '-name', 'my_bot',
+            '-topic', 'robot_description'
+        ],
         output='screen'
     )
 
-    # ✅ Spawners for controllers
+    # -------------------------------------------------
+    # Twist mux
+    # -------------------------------------------------
+    twist_mux = Node(
+        package='twist_mux',
+        executable='twist_mux',
+        parameters=[twist_mux_params, {'use_sim_time': True}],
+        remappings=[
+            ('/cmd_vel_out', '/diff_cont/cmd_vel_unstamped')
+        ],
+        output='screen'
+    )
+
+    # -------------------------------------------------
+    # Controllers
+    # -------------------------------------------------
     diff_drive_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=["diff_cont"],
+        package='controller_manager',
+        executable='spawner',
+        arguments=['diff_cont'],
+        output='screen'
     )
 
     joint_broad_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=["joint_broad"],
+        package='controller_manager',
+        executable='spawner',
+        arguments=['joint_broad'],
+        output='screen'
+    )
+
+    # -------------------------------------------------
+    # RViz
+    # -------------------------------------------------
+    rviz = Node(
+        package='rviz2',
+        executable='rviz2',
+        arguments=['-d', LaunchConfiguration('rvizconfig')],
+        parameters=[{'use_sim_time': True}],
+        output='screen'
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument('world', default_value=default_world_path,
-                              description='Full path to world file'),
-        DeclareLaunchArgument('rvizconfig', default_value=default_rviz_config_path,
-                              description='Absolute path to rviz config file'),
+        DeclareLaunchArgument(
+            'world',
+            default_value=default_world_path,
+            description='Path to Gazebo Harmonic world (SDF)'
+        ),
+
+        DeclareLaunchArgument(
+            'rvizconfig',
+            default_value=default_rviz_config_path,
+            description='RViz config file'
+        ),
 
         rsp,
-        gazebo_process,
-        # control_node,      # ❌ REMOVED from the list of nodes to launch
+        gazebo,
+        spawn_robot,
         twist_mux,
-        spawn_entity,
         diff_drive_spawner,
         joint_broad_spawner,
-        rviz_node
+        rviz
     ])

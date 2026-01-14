@@ -1,0 +1,1 @@
+/home/sam/Documents/sam_bot/build/nav2_tb3_autonomy/ament_cmake_environment_hooks/local_setup.sh
