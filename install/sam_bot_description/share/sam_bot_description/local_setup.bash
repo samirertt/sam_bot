@@ -1,1 +1,0 @@
-/home/sam/Documents/sam_bot/build/sam_bot_description/ament_cmake_environment_hooks/local_setup.bash
