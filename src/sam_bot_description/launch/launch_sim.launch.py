@@ -15,7 +15,6 @@ def generate_launch_description():
     # -------------------------------------------------
     # Paths
     # -------------------------------------------------
-    default_world_path = os.path.join(pkg_share, 'world', 'my_world.sdf')
     default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
 
     # -------------------------------------------------
@@ -34,8 +33,7 @@ def generate_launch_description():
     gazebo = ExecuteProcess(
         cmd=[
             'gz', 'sim',
-            '-r',
-            LaunchConfiguration('world')
+            '-r'
         ],
         output='screen'
     )
@@ -57,33 +55,19 @@ def generate_launch_description():
     # Gazebo ↔ ROS bridges (JAZZY REQUIRED)
     # -------------------------------------------------
 
-    # Clock bridge (FIXES use_sim_time + warnings)
-    clock_bridge = Node(
+    gz_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'
-        ],
-        output='screen'
-    )
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
 
-    # Camera image bridge
-    camera_bridge = Node(
-        package='ros_gz_bridge',
-        executable='parameter_bridge',
-        arguments=[
-            '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image'
-        ],
-        output='screen'
-    )
+            '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
 
-    # LiDAR scan bridge
-    lidar_bridge = Node(
-        package='ros_gz_bridge',
-        executable='parameter_bridge',
-        arguments=[
-            '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan'
+            '/depth_camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/depth_camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
+            '/depth_camera/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked',
         ],
+        parameters=[{'use_sim_time': True}],
         output='screen'
     )
 
@@ -120,12 +104,6 @@ def generate_launch_description():
     # -------------------------------------------------
     return LaunchDescription([
         DeclareLaunchArgument(
-            'world',
-            default_value=default_world_path,
-            description='Path to Gazebo Harmonic world (SDF)'
-        ),
-
-        DeclareLaunchArgument(
             'rvizconfig',
             default_value=default_rviz_config_path,
             description='RViz config file'
@@ -135,10 +113,7 @@ def generate_launch_description():
         gazebo,
         spawn_robot,
 
-        # Bridges MUST be after Gazebo + spawn
-        clock_bridge,
-        camera_bridge,
-        lidar_bridge,
+        gz_bridge,
 
         joint_broad_spawner,
         diff_drive_spawner,

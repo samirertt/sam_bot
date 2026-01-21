@@ -11,7 +11,7 @@ find_package(ament_cmake REQUIRED)
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
 install(
-  DIRECTORY src launch rviz config world
+  DIRECTORY src launch rviz config worlds meshes
   DESTINATION share/${PROJECT_NAME}
 )
 if(BUILD_TESTING)

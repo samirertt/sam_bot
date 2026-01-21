@@ -1,27 +1,68 @@
-<sensor name="lidar" type="gpu_lidar">
-  <visualize>true</visualize>
-  <pose>0 0 0 0 0 0</pose>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <ray>
-    <scan>
-      <horizontal>
-        <samples>720</samples>
-        <min_angle>-3.14</min_angle>
-        <max_angle>3.14</max_angle>
-      </horizontal>
-    </scan>
-    <range>
-      <min>0.12</min>
-      <max>10.0</max>
-    </range>
-  </ray>
+  <!-- Physical LiDAR body -->
+  <link name="lidar_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.0508" length="0.055"/>
+      </geometry>
+    </visual>
 
-  <update_rate>10</update_rate>
-  <always_on>true</always_on>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.0508" length="0.055"/>
+      </geometry>
+    </collision>
 
-  <plugin
-    filename="gz-sim-ray-sensor-system"
-    name="gz::sim::systems::RaySensor">
-    <topic>/scan</topic>
-  </plugin>
-</sensor>
+    <inertial>
+      <mass value="0.125"/>
+      <inertia ixx="0.001" iyy="0.001" izz="0.001"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+
+  <!-- IMPORTANT: correct parent -->
+  <joint name="lidar_joint" type="fixed">
+    <parent link="chassis"/>
+    <child link="lidar_link"/>
+    <origin xyz="0.1 0 0.19" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Optional but clean scan frame -->
+  <link name="lidar_scan_frame"/>
+
+  <joint name="lidar_scan_joint" type="fixed">
+    <parent link="lidar_link"/>
+    <child link="lidar_scan_frame"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Gazebo Harmonic LiDAR -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <pose>0 0 0 0 0 0</pose>
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>10</update_rate>
+      <topic>scan</topic>
+      <gz_frame_id>lidar_scan_frame</gz_frame_id>
+
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <min_angle>0.0</min_angle>
+            <max_angle>6.283185</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.12</min>
+          <max>3.5</max>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+</robot>
