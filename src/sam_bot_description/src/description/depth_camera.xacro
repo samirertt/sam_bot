@@ -7,41 +7,41 @@
   <link name="camera_link">
     <visual>
       <geometry>
-        <box size="0.015 0.130 0.022"/>
+        <box size="0.015 0.130 0.022" />
       </geometry>
     </visual>
 
     <collision>
       <geometry>
-        <box size="0.015 0.130 0.022"/>
+        <box size="0.015 0.130 0.022" />
       </geometry>
     </collision>
 
     <inertial>
-      <mass value="0.035"/>
+      <mass value="0.035" />
       <inertia
         ixx="0.001" ixy="0" ixz="0"
         iyy="0.001" iyz="0"
-        izz="0.001"/>
+        izz="0.001" />
     </inertial>
   </link>
 
   <joint name="camera_joint" type="fixed">
-    <parent link="chassis"/>
-    <child link="camera_link"/>
-    <origin xyz="0.45 0 0.08" rpy="0 0 0"/>
+    <parent link="chassis" />
+    <child link="camera_link" />
+    <origin xyz="0.45 0 0.08" rpy="0 0 0" />
   </joint>
 
   <!-- ===================== -->
   <!-- Optical frame -->
   <!-- ===================== -->
-  <link name="camera_depth_frame"/>
+  <link name="camera_depth_frame" />
 
   <joint name="camera_depth_joint" type="fixed">
-    <parent link="camera_link"/>
-    <child link="camera_depth_frame"/>
+    <parent link="camera_link" />
+    <child link="camera_depth_frame" />
     <!-- REP-103 optical frame -->
-    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679" />
   </joint>
 
   <!-- ===================== -->
@@ -66,7 +66,10 @@
       </camera>
 
       <!-- ✅ Correct Gazebo Sim → ROS 2 plugin -->
-      <plugin name="ros_gz_camera" filename="libros_gz_camera.so">
+      <plugin
+        filename="libros_gz_sim_camera.so"
+        name="ros_gz_sim::Camera">
+
         <ros>
           <namespace>/</namespace>
           <remapping>image:=/camera/depth/image_raw</remapping>

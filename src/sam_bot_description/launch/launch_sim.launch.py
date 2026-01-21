@@ -55,25 +55,27 @@ def generate_launch_description():
     # -------------------------------------------------
     # Twist mux
     # -------------------------------------------------
-    twist_mux = Node(
-        package='twist_mux',
-        executable='twist_mux',
-        parameters=[twist_mux_params, {'use_sim_time': True}],
-        remappings=[
-            ('/cmd_vel_out', '/diff_cont/cmd_vel_unstamped')
-        ],
-        output='screen'
-    )
+    # twist_mux = Node(
+    #     package='twist_mux',
+    #     executable='twist_mux',
+    #     parameters=[twist_mux_params, {'use_sim_time': True}],
+    #     remappings=[
+            
+    #     ],
+    #     output='screen'
+    # )
 
     # -------------------------------------------------
     # Controllers
     # -------------------------------------------------
     diff_drive_spawner = Node(
-        package='controller_manager',
-        executable='spawner',
-        arguments=['diff_cont'],
-        output='screen'
-    )
+    package='controller_manager',
+    executable='spawner',
+    arguments=['diff_cont'],
+    output='screen'
+)
+    
+
 
     joint_broad_spawner = Node(
         package='controller_manager',
@@ -109,8 +111,8 @@ def generate_launch_description():
         rsp,
         gazebo,
         spawn_robot,
-        twist_mux,
-        diff_drive_spawner,
+        # twist_mux,
         joint_broad_spawner,
+        diff_drive_spawner,
         rviz
     ])
