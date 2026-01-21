@@ -1,84 +1,35 @@
-<?xml version="1.0"?>
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+<sensor name="depth_camera" type="camera">
 
-  <!-- ===================== -->
-  <!-- Camera body -->
-  <!-- ===================== -->
-  <link name="camera_link">
+  <pose>0 0 0 0 0 0</pose>
+
+  <camera>
     <visual>
-      <geometry>
-        <box size="0.015 0.130 0.022" />
-      </geometry>
+    <geometry>
+      <box size="0.04 0.02 0.02"/>
+    </geometry>
+    <material>
+      <ambient>0 0 1 1</ambient>
+    </material>
     </visual>
+    <horizontal_fov>1.047</horizontal_fov>
+    <image>
+      <width>640</width>
+      <height>480</height>
+      <format>R8G8B8</format>
+    </image>
+    <clip>
+      <near>0.05</near>
+      <far>10.0</far>
+    </clip>
+  </camera>
 
-    <collision>
-      <geometry>
-        <box size="0.015 0.130 0.022" />
-      </geometry>
-    </collision>
+  <always_on>true</always_on>
+  <update_rate>30</update_rate>
 
-    <inertial>
-      <mass value="0.035" />
-      <inertia
-        ixx="0.001" ixy="0" ixz="0"
-        iyy="0.001" iyz="0"
-        izz="0.001" />
-    </inertial>
-  </link>
-
-  <joint name="camera_joint" type="fixed">
-    <parent link="chassis" />
-    <child link="camera_link" />
-    <origin xyz="0.45 0 0.08" rpy="0 0 0" />
-  </joint>
-
-  <!-- ===================== -->
-  <!-- Optical frame -->
-  <!-- ===================== -->
-  <link name="camera_depth_frame" />
-
-  <joint name="camera_depth_joint" type="fixed">
-    <parent link="camera_link" />
-    <child link="camera_depth_frame" />
-    <!-- REP-103 optical frame -->
-    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679" />
-  </joint>
-
-  <!-- ===================== -->
-  <!-- Gazebo Sim depth camera -->
-  <!-- ===================== -->
-  <gazebo reference="camera_link">
-    <sensor name="depth_camera" type="depth">
-      <always_on>true</always_on>
-      <update_rate>30</update_rate>
-      <visualize>true</visualize>
-
-      <camera>
-        <horizontal_fov>1.047198</horizontal_fov>
-        <image>
-          <width>640</width>
-          <height>480</height>
-        </image>
-        <clip>
-          <near>0.05</near>
-          <far>3.0</far>
-        </clip>
-      </camera>
-
-      <!-- ✅ Correct Gazebo Sim → ROS 2 plugin -->
-      <plugin
-        filename="libros_gz_sim_camera.so"
-        name="ros_gz_sim::Camera">
-
-        <ros>
-          <namespace>/</namespace>
-          <remapping>image:=/camera/depth/image_raw</remapping>
-          <remapping>camera_info:=/camera/depth/camera_info</remapping>
-        </ros>
-        <frame_name>camera_depth_frame</frame_name>
-      </plugin>
-
-    </sensor>
-  </gazebo>
-
-</robot>
+  <!-- Gazebo-native system -->
+  <plugin
+    filename="gz-sim-camera-system"
+    name="gz::sim::systems::Camera">
+    <topic>/camera/image</topic>
+  </plugin>
+</sensor>

@@ -12,10 +12,11 @@ def generate_launch_description():
 
     pkg_share = get_package_share_directory('sam_bot_description')
 
-    # ⚠️ Use SDF for Gazebo Harmonic
+    # -------------------------------------------------
+    # Paths
+    # -------------------------------------------------
     default_world_path = os.path.join(pkg_share, 'world', 'my_world.sdf')
     default_rviz_config_path = os.path.join(pkg_share, 'rviz', 'config.rviz')
-    twist_mux_params = os.path.join(pkg_share, 'config', 'twist_mux.yaml')
 
     # -------------------------------------------------
     # Robot State Publisher
@@ -28,7 +29,7 @@ def generate_launch_description():
     )
 
     # -------------------------------------------------
-    # Gazebo Harmonic (gz sim)
+    # Gazebo Harmonic
     # -------------------------------------------------
     gazebo = ExecuteProcess(
         cmd=[
@@ -53,34 +54,53 @@ def generate_launch_description():
     )
 
     # -------------------------------------------------
-    # Twist mux
+    # Gazebo ↔ ROS bridges (JAZZY REQUIRED)
     # -------------------------------------------------
-    # twist_mux = Node(
-    #     package='twist_mux',
-    #     executable='twist_mux',
-    #     parameters=[twist_mux_params, {'use_sim_time': True}],
-    #     remappings=[
-            
-    #     ],
-    #     output='screen'
-    # )
+
+    # Clock bridge (FIXES use_sim_time + warnings)
+    clock_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'
+        ],
+        output='screen'
+    )
+
+    # Camera image bridge
+    camera_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image'
+        ],
+        output='screen'
+    )
+
+    # LiDAR scan bridge
+    lidar_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan'
+        ],
+        output='screen'
+    )
 
     # -------------------------------------------------
     # Controllers
     # -------------------------------------------------
-    diff_drive_spawner = Node(
-    package='controller_manager',
-    executable='spawner',
-    arguments=['diff_cont'],
-    output='screen'
-)
-    
-
-
     joint_broad_spawner = Node(
         package='controller_manager',
         executable='spawner',
         arguments=['joint_broad'],
+        output='screen'
+    )
+
+    diff_drive_spawner = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['diff_cont'],
         output='screen'
     )
 
@@ -95,6 +115,9 @@ def generate_launch_description():
         output='screen'
     )
 
+    # -------------------------------------------------
+    # Launch order (IMPORTANT)
+    # -------------------------------------------------
     return LaunchDescription([
         DeclareLaunchArgument(
             'world',
@@ -111,8 +134,14 @@ def generate_launch_description():
         rsp,
         gazebo,
         spawn_robot,
-        # twist_mux,
+
+        # Bridges MUST be after Gazebo + spawn
+        clock_bridge,
+        camera_bridge,
+        lidar_bridge,
+
         joint_broad_spawner,
         diff_drive_spawner,
+
         rviz
     ])
