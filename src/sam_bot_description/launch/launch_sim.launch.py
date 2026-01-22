@@ -7,10 +7,15 @@ from launch.substitutions import LaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
+from launch.event_handlers import OnProcessStart
+from launch.actions import RegisterEventHandler
+
+
 
 def generate_launch_description():
 
     pkg_share = get_package_share_directory('sam_bot_description')
+    sdf_file_path = os.path.join(pkg_share, 'worlds', 'my_world.sdf')
 
     # -------------------------------------------------
     # Paths
@@ -33,7 +38,8 @@ def generate_launch_description():
     gazebo = ExecuteProcess(
         cmd=[
             'gz', 'sim',
-            '-r'
+            '-r',
+            sdf_file_path
         ],
         output='screen'
     )
@@ -99,6 +105,15 @@ def generate_launch_description():
         output='screen'
     )
 
+
+    spawn_after_gazebo = RegisterEventHandler(
+    OnProcessStart(
+        target_action=gazebo,
+        on_start=[spawn_robot]
+    )
+)
+
+
     # -------------------------------------------------
     # Launch order (IMPORTANT)
     # -------------------------------------------------
@@ -111,7 +126,7 @@ def generate_launch_description():
 
         rsp,
         gazebo,
-        spawn_robot,
+        spawn_after_gazebo,
 
         gz_bridge,
 
