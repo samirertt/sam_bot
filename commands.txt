@@ -1,0 +1,35 @@
+First commands (go to directory and setup):
+cd ~/GradProject/sam_bot/
+source install/setup.bash
+
+
+Simulation (RViz + Gazebo):
+ros2 launch sam_bot_description launch_sim.launch.py world:=./src/sam_bot_description/worlds/my_world.world
+
+SLAM Toolbox:
+ros2 launch slam_toolbox online_async_launch.py use_sim_time:=True
+ros2 launch slam_toolbox online_async_launch.py slam_params_file:=/home/luay/GradProject/sam_bot/src/sam_bot_description/config/mapper_params_online_async.yaml use_sim_time:=True
+
+Nav Stack:
+ros2 launch nav2_bringup navigation_launch.py use_sim_time:=True params_file:=./src/sam_bot_description/config/nav2_params.yaml
+
+Autonomy Node:
+ros2 launch nav2_tb3_autonomy autonomy.launch.py
+
+
+Save map files:
+ros2 run nav2_map_server map_saver_cli -f my_map
+
+Send goal pose to stack:
+ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose "pose:
+  header:
+    frame_id: 'map'
+  pose:
+    position:
+      x: 2.0
+      y: 0.5
+      z: 0.0
+    orientation:
+      w: 1.0"
+
+

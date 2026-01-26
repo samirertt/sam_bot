@@ -16,7 +16,7 @@ def generate_launch_description():
 
     pkg_share = get_package_share_directory('sam_bot_description')
     sdf_file_path = os.path.join(pkg_share, 'worlds', 'my_world.sdf')
-
+    twist_mux_params = os.path.join(pkg_share, 'config', 'twist_mux.yaml')
     # -------------------------------------------------
     # Paths
     # -------------------------------------------------
@@ -104,7 +104,12 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}],
         output='screen'
     )
-
+    twist_mux = Node(
+        package="twist_mux",
+        executable="twist_mux",
+        parameters=[twist_mux_params, {'use_sim_time': True}],
+        remappings=[('/cmd_vel_out', '/diff_cont/cmd_vel')]
+    )
 
     spawn_after_gazebo = RegisterEventHandler(
     OnProcessStart(
@@ -129,7 +134,7 @@ def generate_launch_description():
         spawn_after_gazebo,
 
         gz_bridge,
-
+        twist_mux,
         joint_broad_spawner,
         diff_drive_spawner,
 
